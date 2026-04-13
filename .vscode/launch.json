@@ -1,0 +1,61 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch postgres",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/.local/pgsql/bin/postgres",
+      "args": [
+        "-D",
+        "${workspaceFolder}/.local/pgsql/data",
+        "-p",
+        "${env:PG_DEV_PORT}",
+        "-k",
+        "${workspaceFolder}/.local/run",
+        "-c",
+        "listen_addresses="
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "environment": [],
+      "envFile": "${workspaceFolder}/.vscode/postgres.env",
+      "externalConsole": false,
+      "preLaunchTask": "pg: prepare",
+      "linux": {
+        "MIMode": "gdb"
+      },
+      "osx": {
+        "MIMode": "lldb"
+      },
+      "setupCommands": [
+        {
+          "description": "Enable GDB pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "Attach to postgres process",
+      "type": "cppdbg",
+      "request": "attach",
+      "program": "${workspaceFolder}/.local/pgsql/bin/postgres",
+      "processId": "${command:pickProcess}",
+      "cwd": "${workspaceFolder}",
+      "linux": {
+        "MIMode": "gdb"
+      },
+      "osx": {
+        "MIMode": "lldb"
+      },
+      "setupCommands": [
+        {
+          "description": "Enable GDB pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    }
+  ]
+}
