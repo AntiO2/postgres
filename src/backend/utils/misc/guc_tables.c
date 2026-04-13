@@ -2184,6 +2184,16 @@ struct config_int ConfigureNamesInt[] =
 		NULL, NULL, NULL
 	},
 	{
+		{"like_bmh_min_pattern_len", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Sets the minimum literal length needed to enable LIKE Boyer-Moore-Horspool optimization."),
+			gettext_noop("Applies to the case-sensitive single-byte LIKE matcher."),
+			GUC_NOT_IN_SAMPLE
+		},
+		&like_bmh_min_pattern_len,
+		4, 1, 1024,
+		NULL, NULL, NULL
+	},
+	{
 		{"default_statistics_target", PGC_USERSET, QUERY_TUNING_OTHER,
 			gettext_noop("Sets the default statistics target."),
 			gettext_noop("This applies to table columns that have not had a "
