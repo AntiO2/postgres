@@ -524,6 +524,23 @@ SELECT 'foo' LIKE '%__' as t, 'foo' LIKE '%___' as t, 'foo' LIKE '%____' as f;
 
 SELECT 'jack' LIKE '%____%' AS t;
 
+-- test LIKE Boyer-Moore-Horspool optimization path and fallback
+SET like_bmh_min_pattern_len = 4;
+
+SELECT 'zzab%cdyy'::bytea LIKE '%ab#%cd%'::bytea ESCAPE '#'::bytea AS t;
+SELECT 'abcZdegabcYdef'::bytea LIKE '%abc_def'::bytea AS t;
+SELECT 'xyzabcuvwtarget'::bytea LIKE '%abc%target'::bytea AS t;
+SELECT 'xyzabcuvwnope'::bytea LIKE '%abc%target'::bytea AS f;
+
+SET like_bmh_min_pattern_len = 1000;
+
+SELECT 'zzab%cdyy'::bytea LIKE '%ab#%cd%'::bytea ESCAPE '#'::bytea AS t;
+SELECT 'abcZdegabcYdef'::bytea LIKE '%abc_def'::bytea AS t;
+SELECT 'xyzabcuvwtarget'::bytea LIKE '%abc%target'::bytea AS t;
+SELECT 'xyzabcuvwnope'::bytea LIKE '%abc%target'::bytea AS f;
+
+RESET like_bmh_min_pattern_len;
+
 
 --
 -- basic tests of LIKE with indexes

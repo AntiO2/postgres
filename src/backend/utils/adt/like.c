@@ -22,6 +22,7 @@
 #include "catalog/pg_collation.h"
 #include "mb/pg_wchar.h"
 #include "miscadmin.h"
+#include "utils/guc.h"
 #include "utils/fmgrprotos.h"
 #include "utils/pg_locale.h"
 #include "varatt.h"
@@ -35,6 +36,11 @@
 static int	SB_MatchText(const char *t, int tlen, const char *p, int plen,
 						 pg_locale_t locale);
 static text *SB_do_like_escape(text *pat, text *esc);
+static bool	SB_LikeBuildLiteral(const char *p, int plen,
+							   const char **literal, int *literal_len,
+							   char **literal_buf);
+static const char *SB_BMHLiteralSearch(const char *text, int textlen,
+									   const char *literal, int literal_len);
 
 static int	MB_MatchText(const char *t, int tlen, const char *p, int plen,
 						 pg_locale_t locale);
@@ -48,6 +54,11 @@ static int	SB_IMatchText(const char *t, int tlen, const char *p, int plen,
 
 static int	GenericMatchText(const char *s, int slen, const char *p, int plen, Oid collation);
 static int	Generic_Text_IC_like(text *str, text *pat, Oid collation);
+
+PGDLLIMPORT int like_bmh_min_pattern_len = 4;
+PGDLLIMPORT int like_bmh_force_mode = -1;
+PGDLLIMPORT int like_bmh_max_pattern_len = 1024;
+PGDLLIMPORT int like_bmh_bench_position = -1;
 
 /*--------------------
  * Support routine for MatchText. Compares given multibyte streams
@@ -117,8 +128,11 @@ SB_lower_char(unsigned char c, pg_locale_t locale)
 
 #define MatchText	MB_MatchText
 #define do_like_escape	MB_do_like_escape
+#define LIKE_BMH_ENABLED 0
 
 #include "like_match.c"
+
+#undef LIKE_BMH_ENABLED
 
 /* Set up to compile like_match.c for single-byte characters */
 #define CHAREQ(p1, p1len, p2, p2len) (*(p1) == *(p2))
@@ -127,23 +141,32 @@ SB_lower_char(unsigned char c, pg_locale_t locale)
 
 #define MatchText	SB_MatchText
 #define do_like_escape	SB_do_like_escape
+#define LIKE_BMH_ENABLED 1
 
 #include "like_match.c"
+
+#undef LIKE_BMH_ENABLED
 
 /* setup to compile like_match.c for single byte case insensitive matches */
 #define MATCH_LOWER(t, locale) SB_lower_char((unsigned char) (t), locale)
 #define NextChar(p, plen) NextByte((p), (plen))
 #define MatchText SB_IMatchText
+#define LIKE_BMH_ENABLED 0
 
 #include "like_match.c"
+
+#undef LIKE_BMH_ENABLED
 
 /* setup to compile like_match.c for UTF8 encoding, using fast NextChar */
 
 #define NextChar(p, plen) \
 	do { (p)++; (plen)--; } while ((plen) > 0 && (*(p) & 0xC0) == 0x80 )
 #define MatchText	UTF8_MatchText
+#define LIKE_BMH_ENABLED 0
 
 #include "like_match.c"
+
+#undef LIKE_BMH_ENABLED
 
 /* Generic for all cases not requiring inline case-folding */
 static inline int
@@ -232,6 +255,109 @@ Generic_Text_IC_like(text *str, text *pat, Oid collation)
 		slen = VARSIZE_ANY_EXHDR(str);
 		return SB_IMatchText(s, slen, p, plen, locale);
 	}
+}
+
+static bool
+SB_LikeBuildLiteral(const char *p, int plen,
+					const char **literal, int *literal_len, char **literal_buf)
+{
+	const char *scan = p;
+	int			scanlen = plen;
+	int			len = 0;
+	bool		found_escape = false;
+
+	while (scanlen > 0)
+	{
+		if (*scan == '\\')
+		{
+			found_escape = true;
+			scan++;
+			scanlen--;
+			if (scanlen <= 0)
+				ereport(ERROR,
+						(errcode(ERRCODE_INVALID_ESCAPE_SEQUENCE),
+						 errmsg("LIKE pattern must not end with escape character")));
+			len++;
+			scan++;
+			scanlen--;
+		}
+		else if (*scan == '%' || *scan == '_')
+			break;
+		else
+		{
+			len++;
+			scan++;
+			scanlen--;
+		}
+	}
+
+	if (len < like_bmh_min_pattern_len)
+		return false;
+
+	*literal_len = len;
+	*literal_buf = NULL;
+
+	if (!found_escape)
+	{
+		*literal = p;
+		return true;
+	}
+
+	*literal_buf = palloc(len);
+	*literal = *literal_buf;
+
+	scan = p;
+	scanlen = plen;
+	len = 0;
+	while (scanlen > 0)
+	{
+		if (*scan == '\\')
+		{
+			scan++;
+			scanlen--;
+			(*literal_buf)[len++] = *scan++;
+			scanlen--;
+		}
+		else if (*scan == '%' || *scan == '_')
+			break;
+		else
+			(*literal_buf)[len++] = *scan++;
+		scanlen = plen - (scan - p);
+	}
+
+	return true;
+}
+
+static const char *
+SB_BMHLiteralSearch(const char *text, int textlen,
+					const char *literal, int literal_len)
+{
+	int			skip[256];
+	int			offset;
+	int			idx;
+
+	if (literal_len <= 0 || textlen < literal_len)
+		return NULL;
+
+	for (idx = 0; idx < lengthof(skip); idx++)
+		skip[idx] = literal_len;
+
+	for (idx = 0; idx < literal_len - 1; idx++)
+		skip[(unsigned char) literal[idx]] = literal_len - idx - 1;
+
+	offset = 0;
+	while (offset <= textlen - literal_len)
+	{
+		unsigned char last = (unsigned char) text[offset + literal_len - 1];
+
+		if (last == (unsigned char) literal[literal_len - 1] &&
+			memcmp(text + offset, literal, literal_len - 1) == 0)
+			return text + offset;
+
+		offset += skip[last];
+	}
+
+	return NULL;
 }
 
 /*

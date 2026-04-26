@@ -151,6 +151,80 @@ MatchText(const char *t, int tlen, const char *p, int plen, pg_locale_t locale)
 				return LIKE_TRUE;
 
 			/*
+			 * For case-sensitive single-byte LIKE, we can search for the next
+			 * literal chunk with Boyer-Moore-Horspool instead of trying every
+			 * character position recursively.
+			 */
+#if LIKE_BMH_ENABLED
+			if ((like_bmh_force_mode > 0 ||
+				 (like_bmh_force_mode < 0 &&
+				  like_bmh_min_pattern_len > 0)) &&
+				!(locale && !locale->deterministic))
+			{
+				const char *literal = NULL;
+				char	   *literal_buf = NULL;
+				int			literal_len = 0;
+
+				if (SB_LikeBuildLiteral(p, plen, &literal, &literal_len,
+										&literal_buf))
+				{
+					if (like_bmh_force_mode < 0 &&
+						like_bmh_max_pattern_len > 0 &&
+						literal_len >= like_bmh_max_pattern_len)
+					{
+						if (literal_buf)
+							pfree(literal_buf);
+						goto bmh_disabled;
+					}
+
+					const char *search_start = t;
+					int			search_len = tlen;
+
+					while (search_len >= literal_len)
+					{
+						const char *match = SB_BMHLiteralSearch(search_start,
+															   search_len,
+															   literal,
+															   literal_len);
+
+						if (match == NULL)
+						{
+							if (literal_buf)
+								pfree(literal_buf);
+							return LIKE_ABORT;
+						}
+
+						if (match > search_start)
+						{
+							search_len -= match - search_start;
+							search_start = match;
+						}
+
+						{
+							int			matched = MatchText(search_start, search_len,
+													  p, plen, locale);
+
+							if (matched != LIKE_FALSE)
+							{
+								if (literal_buf)
+									pfree(literal_buf);
+								return matched;
+							}
+						}
+
+						search_start++;
+						search_len--;
+					}
+
+					if (literal_buf)
+						pfree(literal_buf);
+					return LIKE_ABORT;
+				}
+			}
+#endif
+		bmh_disabled:
+
+			/*
 			 * Otherwise, scan for a text position at which we can match the
 			 * rest of the pattern.  The first remaining pattern char is known
 			 * to be a regular or escaped literal character, so we can compare

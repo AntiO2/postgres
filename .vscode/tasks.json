@@ -1,0 +1,121 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "pg: setup",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "setup"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: build",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: initdb",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "initdb"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: prepare",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "pg: setup",
+        "pg: initdb"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: start",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "start"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: stop",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "stop"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: restart",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "restart"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "pg: status",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/dev-install.sh",
+      "args": [
+        "status"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PG_DEV_PORT": "55432"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}

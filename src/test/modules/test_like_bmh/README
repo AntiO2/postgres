@@ -1,0 +1,6 @@
+test_like_bmh is a micro-benchmark helper for tuning the default
+like_bmh_min_pattern_len.
+
+The exported function runs a fixed set of LIKE cases against the backend's
+single-byte bytea LIKE path and emits structured NOTICE lines that can be
+parsed by the scripts in tasks/bmh.

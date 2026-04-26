@@ -2184,6 +2184,46 @@ struct config_int ConfigureNamesInt[] =
 		NULL, NULL, NULL
 	},
 	{
+		{"like_bmh_force_mode", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Forces LIKE Boyer-Moore-Horspool optimization on or off."),
+			gettext_noop("Use -1 for automatic threshold-based behavior, 0 to disable it, and 1 to force it on."),
+			GUC_NOT_IN_SAMPLE
+		},
+		&like_bmh_force_mode,
+		-1, -1, 1,
+		NULL, NULL, NULL
+	},
+	{
+		{"like_bmh_max_pattern_len", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Sets the upper literal length limit for the engineering BMH implementation."),
+			gettext_noop("When the extracted literal length reaches this limit, the BMH shortcut is skipped."),
+			GUC_NOT_IN_SAMPLE
+		},
+		&like_bmh_max_pattern_len,
+		1024, 0, 1000000,
+		NULL, NULL, NULL
+	},
+	{
+		{"like_bmh_bench_position", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Selects the benchmark workload position."),
+			gettext_noop("Use -1 for all positions, 0 for mid, 1 for random, and 2 for tail."),
+			GUC_NOT_IN_SAMPLE
+		},
+		&like_bmh_bench_position,
+		-1, -1, 2,
+		NULL, NULL, NULL
+	},
+	{
+		{"like_bmh_min_pattern_len", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Sets the minimum literal length needed to enable LIKE Boyer-Moore-Horspool optimization."),
+			gettext_noop("Applies to the case-sensitive single-byte LIKE matcher."),
+			GUC_NOT_IN_SAMPLE
+		},
+		&like_bmh_min_pattern_len,
+		4, 1, 1024,
+		NULL, NULL, NULL
+	},
+	{
 		{"default_statistics_target", PGC_USERSET, QUERY_TUNING_OTHER,
 			gettext_noop("Sets the default statistics target."),
 			gettext_noop("This applies to table columns that have not had a "
