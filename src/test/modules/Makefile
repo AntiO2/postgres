@@ -26,13 +26,14 @@ SUBDIRS = \
 		  test_extensions \
 		  test_ginpostinglist \
 		  test_integerset \
-		  test_json_parser \
-		  test_lfind \
-		  test_misc \
-		  test_oat_hooks \
-		  test_parser \
-		  test_pg_dump \
-		  test_predtest \
+	test_json_parser \
+	test_lfind \
+	test_misc \
+	test_oat_hooks \
+	test_parser \
+	test_like_bmh \
+	test_pg_dump \
+	test_predtest \
 		  test_radixtree \
 		  test_rbtree \
 		  test_regex \

@@ -1,0 +1,4 @@
+comment = 'micro-benchmark helpers for LIKE BMH threshold selection'
+default_version = '1.0'
+module_pathname = '$libdir/x86_64-linux-gnu/test_like_bmh'
+relocatable = true

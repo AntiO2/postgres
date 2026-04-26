@@ -156,7 +156,9 @@ MatchText(const char *t, int tlen, const char *p, int plen, pg_locale_t locale)
 			 * character position recursively.
 			 */
 #if LIKE_BMH_ENABLED
-			if (like_bmh_min_pattern_len > 0 &&
+			if ((like_bmh_force_mode > 0 ||
+				 (like_bmh_force_mode < 0 &&
+				  like_bmh_min_pattern_len > 0)) &&
 				!(locale && !locale->deterministic))
 			{
 				const char *literal = NULL;
@@ -166,6 +168,15 @@ MatchText(const char *t, int tlen, const char *p, int plen, pg_locale_t locale)
 				if (SB_LikeBuildLiteral(p, plen, &literal, &literal_len,
 										&literal_buf))
 				{
+					if (like_bmh_force_mode < 0 &&
+						like_bmh_max_pattern_len > 0 &&
+						literal_len >= like_bmh_max_pattern_len)
+					{
+						if (literal_buf)
+							pfree(literal_buf);
+						goto bmh_disabled;
+					}
+
 					const char *search_start = t;
 					int			search_len = tlen;
 
@@ -211,6 +222,7 @@ MatchText(const char *t, int tlen, const char *p, int plen, pg_locale_t locale)
 				}
 			}
 #endif
+		bmh_disabled:
 
 			/*
 			 * Otherwise, scan for a text position at which we can match the

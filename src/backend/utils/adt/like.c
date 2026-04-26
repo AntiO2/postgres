@@ -56,6 +56,9 @@ static int	GenericMatchText(const char *s, int slen, const char *p, int plen, Oi
 static int	Generic_Text_IC_like(text *str, text *pat, Oid collation);
 
 PGDLLIMPORT int like_bmh_min_pattern_len = 4;
+PGDLLIMPORT int like_bmh_force_mode = -1;
+PGDLLIMPORT int like_bmh_max_pattern_len = 1024;
+PGDLLIMPORT int like_bmh_bench_position = -1;
 
 /*--------------------
  * Support routine for MatchText. Compares given multibyte streams

@@ -39,6 +39,17 @@ Notes about optional PostgreSQL dependencies:
 - Missing optional libraries will disable related features rather than blocking the build.
 - TAP tests need additional Perl modules such as `IPC::Run`.
 
+If you are rebuilding this tree with the traditional `configure`/`make`
+workflow instead of the Meson bootstrap script, the last known working
+configure command on this machine was:
+
+```bash
+CC=gcc ./configure --without-icu --without-readline
+```
+
+That combination avoided the missing conda-provided compiler wrapper and
+skipped optional libraries that were not present in the local environment.
+
 ## Install Dependencies
 
 ### Ubuntu / Debian
