@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Launch postgres",
+      "name": "Launch postgres (postmaster)",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/.local/pgsql/bin/postgres",
@@ -10,7 +10,7 @@
         "-D",
         "${workspaceFolder}/.local/pgsql/data",
         "-p",
-        "${env:PG_DEV_PORT}",
+        "55432",
         "-k",
         "${workspaceFolder}/.local/run",
         "-c",
@@ -18,7 +18,16 @@
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
-      "environment": [],
+      "environment": [
+        {
+          "name": "PG_DEV_PORT",
+          "value": "55432"
+        },
+        {
+          "name": "PGPORT",
+          "value": "55432"
+        }
+      ],
       "envFile": "${workspaceFolder}/.vscode/postgres.env",
       "externalConsole": false,
       "preLaunchTask": "pg: prepare",
@@ -43,6 +52,7 @@
       "program": "${workspaceFolder}/.local/pgsql/bin/postgres",
       "processId": "${command:pickProcess}",
       "cwd": "${workspaceFolder}",
+      // "preLaunchTask": "pg: restart",
       "linux": {
         "MIMode": "gdb"
       },
