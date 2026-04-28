@@ -32,6 +32,7 @@ SUBDIRS = \
 	test_oat_hooks \
 	test_parser \
 	test_like_bmh \
+	test_pgstat \
 	test_pg_dump \
 	test_predtest \
 		  test_radixtree \

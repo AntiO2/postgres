@@ -1,0 +1,5 @@
+test_pgstat is a TAP-based home for focused cumulative pgstat tests.
+
+The initial suite exercises cases that are awkward to validate in a large
+isolation spec, starting with relation stats around TRUNCATE, function stats
+reset/drop behavior, and SLRU notify counters.
